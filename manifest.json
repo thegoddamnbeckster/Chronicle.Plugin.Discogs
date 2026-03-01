@@ -1,0 +1,10 @@
+﻿{
+  "plugin_id": "chronicle.plugin.discogs",
+  "name": "Discogs",
+  "version": "1.0.0",
+  "author": "thegoddamnbeckster",
+  "description": "Chronicle metadata plugin for Discogs.",
+  "entry_type": "Chronicle.Plugin.Discogs.DiscogsPlugin",
+  "min_chronicle_version": "0.6.0",
+  "supported_media_types": ["music", "album", "artist"]
+}
