@@ -1,10 +1,39 @@
-﻿{
+{
   "plugin_id": "chronicle.plugin.discogs",
   "name": "Discogs",
   "version": "1.0.0",
   "author": "thegoddamnbeckster",
-  "description": "Chronicle metadata plugin for Discogs.",
-  "entry_type": "Chronicle.Plugin.Discogs.DiscogsPlugin",
-  "min_chronicle_version": "0.6.0",
-  "supported_media_types": ["music", "album", "artist"]
+  "description": "Music from Discogs: artists, albums (masters and releases), tracks, credits, labels, genres, styles and artwork. Needs a free Discogs application key and secret, or a personal access token. This application uses Discogs' API but is not affiliated with, sponsored or endorsed by Discogs.",
+  "min_chronicle_version": "0.20.105",
+  "entry_type": "Chronicle.Plugin.Discogs.DiscogsMetadataProvider",
+  "sourceUrls": [
+    { "match": "^discogs:artist:(\\d+)", "url": "https://www.discogs.com/artist/$1" },
+    { "match": "^discogs:master:(\\d+)", "url": "https://www.discogs.com/master/$1" },
+    { "match": "^discogs:release:(\\d+)", "url": "https://www.discogs.com/release/$1" }
+  ],
+  "iconUrl": "https://cdn.simpleicons.org/discogs/808080",
+  "brandColorLight": "#333333",
+  "brandColorDark": "#BDBDBD",
+  "fixMatchHint": "A discogs.com address, or master:89116, release:22253038, artist:166483.",
+  "supported_media_types": ["music", "people"],
+  "background_tasks": [
+    {
+      "task_id": "fetch-missing-metadata",
+      "display_name": "Fetch Missing Discogs Metadata",
+      "description": "Looks up Discogs metadata for artists, albums and tracks that have not been enriched by Discogs yet. Paced under Discogs' limit of 60 requests a minute, so a large library takes a long while.",
+      "default_cron": "40 4 * * *",
+      "default_enabled": true
+    },
+    {
+      "task_id": "resync-all-metadata",
+      "display_name": "Re-sync All Discogs Metadata",
+      "description": "Fetches every Discogs record again to pick up corrections and new artwork. Very slow on a large library.",
+      "default_cron": "10 4 * * 1",
+      "default_enabled": false
+    }
+  ],
+  "rating_sources": [
+    { "key": "discogs", "display_name": "Discogs", "stored_scale": 5, "scale": 5, "display": "outOf", "attribution": "Data provided by Discogs" }
+  ],
+  "settings": []
 }

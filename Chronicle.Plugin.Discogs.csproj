@@ -1,4 +1,5 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -7,9 +8,31 @@
     <RootNamespace>Chronicle.Plugin.Discogs</RootNamespace>
     <Version>1.0.0</Version>
     <Authors>thegoddamnbeckster</Authors>
-    <Description>Chronicle metadata plugin for Discogs.</Description>
+    <Description>Discogs music metadata plugin for Chronicle: artists, albums (masters and releases), tracks, credits, labels and artwork.</Description>
   </PropertyGroup>
+
+  <!-- Chronicle.Plugins.dll is provided by the host at runtime: do NOT copy it to the output. -->
   <ItemGroup>
-    <ProjectReference Include="../../Chronicle/src/Chronicle.Plugins/Chronicle.Plugins.csproj" />
+    <ProjectReference Include="..\Chronicle\src\Chronicle.Plugins\Chronicle.Plugins.csproj" Private="false" ExcludeAssets="runtime" />
   </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="9.0.*" />
+    <!-- Serilog is loaded by the Chronicle host: reference it without bundling, pinned to the EXACT version Chronicle.API resolves. -->
+    <PackageReference Include="Serilog" Version="4.3.1" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <!-- The test project lives inside this repo; keep its sources out of the plugin assembly. -->
+  <ItemGroup>
+    <Compile Remove="tests/**" />
+    <Compile Remove="tools/**" />
+    <InternalsVisibleTo Include="Chronicle.Plugin.Discogs.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="manifest.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>
