@@ -7,7 +7,7 @@ Music metadata plugin for [Chronicle](https://github.com/thegoddamnbeckster/Chro
 Artists, albums (Discogs masters and releases), tracks, credits, labels, genres, styles, pressings and artwork.
 
 **Plugin ID:** `chronicle.plugin.discogs`
-**Version:** 1.1.0
+**Version:** 1.2.0
 **Auth:** a free Discogs application key and secret, or a personal access token
 
 This application uses Discogs' API but is not affiliated with, sponsored or endorsed by Discogs.

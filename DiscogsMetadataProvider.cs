@@ -25,7 +25,7 @@ public sealed partial class DiscogsMetadataProvider : IMetadataProvider, IExtern
     public string PluginId => DiscogsClient.PluginId;
     public string Name => "Discogs";
     public string Version => System.Reflection.CustomAttributeExtensions
-        .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(DiscogsMetadataProvider).Assembly)?.InformationalVersion.Split('+')[0] ?? "1.1.0";
+        .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(DiscogsMetadataProvider).Assembly)?.InformationalVersion.Split('+')[0] ?? "1.2.0";
     public string Author => "thegoddamnbeckster";
 
     public const string KeyConsumerKey = "consumer_key";
@@ -43,7 +43,6 @@ public sealed partial class DiscogsMetadataProvider : IMetadataProvider, IExtern
     private static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(10);
 
     private DiscogsClient? _client;
-    private HttpClient? _http;
     private readonly bool _clientSupplied;
     private readonly TtlCache<AlbumDoc> _albums = new(CacheFor);
     private readonly TtlCache<AlbumResolution> _resolved = new(CacheFor);
@@ -146,9 +145,8 @@ public sealed partial class DiscogsMetadataProvider : IMetadataProvider, IExtern
 
         if (_clientSupplied || _client is not null) { _client!.SetCredentials(credentials); return; }
 
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-        _http.DefaultRequestHeaders.UserAgent.TryParseAdd(DiscogsClient.UserAgent(Version));
-        _client = new DiscogsClient(_http, credentials, log: Log);
+        // One client for the whole plugin, so the metadata calls, the record job and the account import share Discogs' allowance.
+        _client = DiscogsHub.Configure(credentials, Version, Log);
         Log.Information("Discogs configured ({Mode})", credentials.HasToken ? "personal token" : credentials.HasKeyAndSecret ? "key and secret" : "no credentials");
     }
 
@@ -546,10 +544,8 @@ public sealed partial class DiscogsMetadataProvider : IMetadataProvider, IExtern
 
     public void Dispose()
     {
-        if (!_clientSupplied) _client?.Dispose();
-        _http?.Dispose();
+        // The client is the plugin's one shared client (DiscogsHub); the provider only lets go of it.
         _client = null;
-        _http = null;
     }
 
     private void EnsureConfigured()

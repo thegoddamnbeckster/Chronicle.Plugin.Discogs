@@ -112,6 +112,9 @@ internal sealed class DiscogsClient : IDisposable
         return GetAsync("/database/search?" + string.Join('&', q), ct);
     }
 
+    /// <summary>Any path under the API (the account's own pages: a user, their collection, wantlist, lists). Same pacing, same failures.</summary>
+    public Task<JsonElement?> GetPathAsync(string pathAndQuery, CancellationToken ct) => GetAsync(pathAndQuery, ct);
+
     /// <summary>"Signed in as ..." for a token, null when no token is set or Discogs does not know it.</summary>
     public Task<JsonElement?> IdentityAsync(CancellationToken ct) => GetAsync("/oauth/identity", ct);
 
