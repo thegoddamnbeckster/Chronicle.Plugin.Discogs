@@ -310,11 +310,27 @@ public class ProviderTests
 
     // ── children ──────────────────────────────────────────────────────────────
 
+    /// <summary>The albums the record job gets from an artist's list of releases.</summary>
+    private static async Task<IReadOnlyList<ProviderChild>> ListedAlbums(FakeDiscogs fake, long artistId)
+    {
+        var fetched = await fake.Provider().FetchRecordAsync(new RecordRef(RecordKeys.ArtistReleasesKey(artistId), RecordKeys.ArtistReleases), default);
+        return fetched.Children.Select(c => c.Child).ToList();
+    }
+
+    [Fact]
+    public async Task AnArtistsOwnChildren_AreNotListedByTheCall_ButByTheRecordJob()
+    {
+        var provider = FakeDiscogs.Catalogue().Provider();
+        Assert.Empty(await provider.GetChildrenAsync("discogs:artist:166483", 0));
+        var m = await provider.GetByIdAsync("artist:166483");
+        Assert.Contains(m.RecordRefs!, r => r.Key == "discogs:artist-releases:166483" && r.SkipForPeople);
+    }
+
     [Fact]
     public async Task AnArtistsChildren_AreItsOwnAlbums_Only()
     {
         var fake = FakeDiscogs.Catalogue();
-        var children = await fake.Provider().GetChildrenAsync("discogs:artist:166483", 0);
+        var children = await ListedAlbums(fake, 166483);
 
         Assert.NotEmpty(children);
         Assert.All(children, c => Assert.Matches(@"^discogs:(master|release):\d+$", c.ExternalId!));
@@ -339,7 +355,7 @@ public class ProviderTests
               {"id":6,"type":"release","title":"Split Single","role":"Main","artist":"Other Band / Mine Band","year":2005}]}
             """;
         var fake = new FakeDiscogs().RouteBody(u => u.StartsWith("/artists/7/releases"), body);
-        var children = await fake.Provider().GetChildrenAsync("discogs:artist:7", 0);
+        var children = await ListedAlbums(fake, 7);
 
         Assert.Equal(["discogs:master:1", "discogs:release:5"], children.Select(c => c.ExternalId));   // the pressing of "Mine" is not another album
     }
@@ -349,7 +365,7 @@ public class ProviderTests
     {
         var body = """{"pagination":{"page":1,"pages":1000000},"releases":[{"id":1,"type":"master","title":"Album","role":"Main","year":2001}]}""";
         var fake = new FakeDiscogs().RouteBody(u => u.StartsWith("/artists/7/releases"), body);
-        await fake.Provider().GetChildrenAsync("discogs:artist:7", 0);
+        await ListedAlbums(fake, 7);
 
         Assert.Equal(DiscogsMetadataProvider.MaxArtistPages, fake.Requests);
     }
@@ -360,7 +376,7 @@ public class ProviderTests
         var page = (int n) => $$"""{"pagination":{"page":{{n}},"pages":3},"releases":[{"id":{{n}},"type":"master","title":"Album {{n}}","role":"Main","year":{{2000 + n}}}]}""";
         var fake = new FakeDiscogs()
             .RouteBody(u => u.Contains("page=1"), page(1)).RouteBody(u => u.Contains("page=2"), page(2)).RouteBody(u => u.Contains("page=3"), page(3));
-        var children = await fake.Provider().GetChildrenAsync("discogs:artist:7", 0);
+        var children = await ListedAlbums(fake, 7);
 
         Assert.Equal(3, children.Count);
         Assert.Equal(3, fake.Requests);
@@ -370,7 +386,7 @@ public class ProviderTests
     public async Task VariousArtists_HasNoList_AndAsksNothing()
     {
         var fake = FakeDiscogs.Catalogue();
-        Assert.Empty(await fake.Provider().GetChildrenAsync("discogs:artist:194", 0));
+        Assert.Empty(await ListedAlbums(fake, 194));
         Assert.Equal(0, fake.Requests);
     }
 

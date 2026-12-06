@@ -20,12 +20,12 @@ namespace Chronicle.Plugin.Discogs;
 /// owner's collection need host work that is not built (a record store, a long-running job, an account owner). What each call does
 /// read is kept whole: the master, its main release and the list of pressings, as Discogs sent them.
 /// </summary>
-public sealed class DiscogsMetadataProvider : IMetadataProvider, IExternalIdPolicyProvider, IDisposable
+public sealed partial class DiscogsMetadataProvider : IMetadataProvider, IExternalIdPolicyProvider, IProviderRecordSource, IDisposable
 {
     public string PluginId => DiscogsClient.PluginId;
     public string Name => "Discogs";
     public string Version => System.Reflection.CustomAttributeExtensions
-        .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(DiscogsMetadataProvider).Assembly)?.InformationalVersion.Split('+')[0] ?? "1.0.0";
+        .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(DiscogsMetadataProvider).Assembly)?.InformationalVersion.Split('+')[0] ?? "1.1.0";
     public string Author => "thegoddamnbeckster";
 
     public const string KeyConsumerKey = "consumer_key";
@@ -376,7 +376,9 @@ public sealed class DiscogsMetadataProvider : IMetadataProvider, IExternalIdPoli
             {
                 var artist = await _client!.GetArtistAsync(reference.Id, ct).ConfigureAwait(false)
                     ?? throw new KeyNotFoundException($"Discogs has no artist {reference.Id}.");
-                return DiscogsMapper.Artist(artist);
+                var metadata = DiscogsMapper.Artist(artist);
+                AttachArtistRecords(metadata, artist, reference.Id);
+                return metadata;
             }
 
             case DiscogsKind.Master:
@@ -384,7 +386,9 @@ public sealed class DiscogsMetadataProvider : IMetadataProvider, IExternalIdPoli
             {
                 var doc = await LoadAlbumAsync(reference, withDetail: true, ct).ConfigureAwait(false)
                     ?? throw new KeyNotFoundException($"Discogs has no {(reference.Kind == DiscogsKind.Master ? "master" : "release")} {reference.Id}.");
-                return DiscogsMapper.Album(doc);
+                var album = DiscogsMapper.Album(doc);
+                AttachAlbumRecords(album, doc);
+                return album;
             }
 
             default:
@@ -457,8 +461,9 @@ public sealed class DiscogsMetadataProvider : IMetadataProvider, IExternalIdPoli
         var reference = DiscogsRef.Parse(externalId);
         if (reference is null) return [];
 
-        if (hierarchyLevel == 0 && reference.Kind == DiscogsKind.Artist)
-            return await ArtistAlbumsAsync(reference.Id, ct).ConfigureAwait(false);
+        // An artist's albums are listed by the record job (fetch-referenced-records), not here: it lists them for library artists only,
+        // and answering with none lets another music plugin's list be used for an item that has no Discogs albums yet.
+        if (hierarchyLevel == 0) return [];
 
         if (hierarchyLevel == 1 && reference.Kind is DiscogsKind.Master or DiscogsKind.Release)
         {
@@ -471,26 +476,13 @@ public sealed class DiscogsMetadataProvider : IMetadataProvider, IExternalIdPoli
     }
 
     /// <summary>
-    /// An artist's own albums: masters and masterless releases it is the Main artist of. Discogs also lists each pressing of a master as a release;
-    /// a release whose title matches a master already listed, or an earlier release, is a pressing of that album, not another album. Appearances,
-    /// remixes and compilations credited to others are other artists' albums and are not followed. "Various" has no list (Discogs answers 404).
+    /// An artist's own albums from its list of releases: masters and masterless releases it is the Main artist of. Discogs also lists each
+    /// pressing of a master as a release; a release whose title matches a master already listed, or an earlier release, is a pressing of
+    /// that album, not another album. Appearances, remixes and compilations credited to others, and splits shared with others, are other
+    /// artists' albums and are not followed.
     /// </summary>
-    private async Task<IReadOnlyList<ProviderChild>> ArtistAlbumsAsync(long artistId, CancellationToken ct)
+    internal static List<ProviderChild> OwnAlbums(IReadOnlyList<JsonElement> entries)
     {
-        if (artistId is DiscogsMapper.VariousArtistsId or DiscogsMapper.UnknownArtistId) return [];
-
-        var entries = new List<JsonElement>();
-        for (var page = 1; page <= MaxArtistPages; page++)
-        {
-            var answer = await _client!.ArtistReleasesPageAsync(artistId, page, ct).ConfigureAwait(false);
-            if (answer is null) break;
-            entries.AddRange(answer.Value.Objs("releases").Select(r => r.Clone()));
-            var pages = answer.Value.Obj("pagination")?.Int("pages") ?? 1;
-            if (page == 1 && answer.Value.Obj("pagination")?.Int("items") is >= 1000)
-                Log.Warning("Discogs lists {Count} entries for artist {Id}, the most it will page through; the newest may be missing", 1000, artistId);
-            if (page >= pages) break;
-        }
-
         var children = new List<ProviderChild>();
         var titles = new HashSet<string>();
         // Discogs joins the artists of a split release with " / " ("Pearl Jam / 3 Doors Down"): a share of someone else's record, not this artist's album.

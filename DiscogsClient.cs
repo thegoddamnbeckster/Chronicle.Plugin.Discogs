@@ -93,6 +93,7 @@ internal sealed class DiscogsClient : IDisposable
     public Task<JsonElement?> GetArtistAsync(long id, CancellationToken ct) => GetAsync($"/artists/{id}", ct);
     public Task<JsonElement?> GetMasterAsync(long id, CancellationToken ct) => GetAsync($"/masters/{id}", ct);
     public Task<JsonElement?> GetReleaseAsync(long id, CancellationToken ct) => GetAsync($"/releases/{id}", ct);
+    public Task<JsonElement?> GetLabelAsync(long id, CancellationToken ct) => GetAsync($"/labels/{id}", ct);
 
     /// <summary>One page of an artist's releases (Discogs answers at most 100 a page, and appears to stop at 1000 in all).</summary>
     public Task<JsonElement?> ArtistReleasesPageAsync(long id, int page, CancellationToken ct) =>

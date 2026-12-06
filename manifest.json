@@ -1,10 +1,10 @@
 {
   "plugin_id": "chronicle.plugin.discogs",
   "name": "Discogs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "thegoddamnbeckster",
   "description": "Music from Discogs: artists, albums (masters and releases), tracks, credits, labels, genres, styles and artwork. Needs a free Discogs application key and secret, or a personal access token. This application uses Discogs' API but is not affiliated with, sponsored or endorsed by Discogs.",
-  "min_chronicle_version": "0.20.105",
+  "min_chronicle_version": "0.20.107",
   "entry_type": "Chronicle.Plugin.Discogs.DiscogsMetadataProvider",
   "sourceUrls": [
     { "match": "^discogs:artist:(\\d+)", "url": "https://www.discogs.com/artist/$1" },
@@ -25,6 +25,13 @@
       "default_enabled": true
     },
     {
+      "task_id": "fetch-referenced-records",
+      "display_name": "Fetch Discogs Pressings and Labels",
+      "description": "Fetches every pressing of each album, its labels and companies, and each artist's list of albums, then works out what they add to the album. Paced under Discogs' limit of 60 requests a minute, so a large library takes days. It carries on where it stopped.",
+      "default_cron": "20 5 * * *",
+      "default_enabled": true
+    },
+    {
       "task_id": "resync-all-metadata",
       "display_name": "Re-sync All Discogs Metadata",
       "description": "Fetches every Discogs record again to pick up corrections and new artwork. Very slow on a large library.",
@@ -35,5 +42,6 @@
   "rating_sources": [
     { "key": "discogs", "display_name": "Discogs", "stored_scale": 5, "scale": 5, "display": "outOf", "attribution": "Data provided by Discogs" }
   ],
+  "call_timeout_seconds": 180,
   "settings": []
 }

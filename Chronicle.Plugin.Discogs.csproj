@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Chronicle.Plugin.Discogs</AssemblyName>
     <RootNamespace>Chronicle.Plugin.Discogs</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>thegoddamnbeckster</Authors>
     <Description>Discogs music metadata plugin for Chronicle: artists, albums (masters and releases), tracks, credits, labels and artwork.</Description>
   </PropertyGroup>
